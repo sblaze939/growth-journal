@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Growth Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky nav + 3 swappable pages; calendar-first journal */
+:root {
+  --bg: #F2F4F7;
+  --surface: #FFFFFF;
+  --border: #E4E7EC;
+  --text: #101828;
+  --text-2: #667085;
+  --accent: #027A48;
+  --accent-bg: #ECFDF3;
+  --sde3: #027A48;
+  --sde3-bg: #ECFDF3;
+  --sde2: #344054;
+  --sde2-bg: #F2F4F7;
+  --good: #027A48;
+  --good-bg: #ECFDF3;
+  --bad: #B42318;
+  --bad-bg: #FEF3F2;
+  --better: #B54708;
+  --better-bg: #FFFAEB;
+  --nav-bg: #FFFFFF;
+  --dot-reviewed: #12B76A;
+  --dot-raw: #98A2B3;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1526; --surface: #172036; --border: #263351;
+    --text: #EDF2F7; --text-2: #8B9AB5;
+    --accent: #12B76A; --accent-bg: #0A2E22;
+    --sde3: #12B76A; --sde3-bg: #0A2E22;
+    --sde2: #CBD5E1; --sde2-bg: #1E293B;
+    --good: #12B76A; --good-bg: #0A2E22;
+    --bad: #F97066; --bad-bg: #450A0A;
+    --better: #FEC84B; --better-bg: #3D1D00;
+    --nav-bg: #172036; --dot-reviewed: #12B76A; --dot-raw: #64748B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1526; --surface: #172036; --border: #263351;
+  --text: #EDF2F7; --text-2: #8B9AB5;
+  --accent: #12B76A; --accent-bg: #0A2E22;
+  --sde3: #12B76A; --sde3-bg: #0A2E22;
+  --sde2: #CBD5E1; --sde2-bg: #1E293B;
+  --good: #12B76A; --good-bg: #0A2E22;
+  --bad: #F97066; --bad-bg: #450A0A;
+  --better: #FEC84B; --better-bg: #3D1D00;
+  --nav-bg: #172036; --dot-reviewed: #12B76A; --dot-raw: #64748B;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg); color: var(--text);
+  font-size: 14px; line-height: 1.5;
+}
+
+.app-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--nav-bg); border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1100px; margin: 0 auto;
+  padding: 0 16px; display: flex;
+  align-items: center; gap: 20px; height: 56px;
+}
+.app-brand {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+  font-size: 15px; color: var(--accent); flex-shrink: 0; letter-spacing: -0.02em;
+}
+.nav-tabs { display: flex; gap: 2px; flex: 1; }
+.tab-btn {
+  padding: 6px 13px; border-radius: 7px; border: none;
+  background: none; color: var(--text-2); font-size: 13px;
+  font-weight: 500; cursor: pointer; transition: all 0.14s;
+  font-family: 'Inter', sans-serif; white-space: nowrap;
+}
+.tab-btn:hover { background: var(--bg); color: var(--text); }
+.tab-btn.active { background: var(--accent-bg); color: var(--accent); }
+
+/* export banner — only shown in localStorage (web) mode */
+.web-mode-banner {
+  display: none;
+  background: #EFF8FF; border: 1px solid #B2DDFF;
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; color: #1849A9;
+  margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.web-mode-banner.hidden { display: none !important; }
+.export-btn {
+  padding: 6px 14px; background: #1849A9; color: white;
+  border: none; border-radius: 6px; font-size: 12px;
+  font-weight: 600; cursor: pointer; white-space: nowrap;
+  font-family: 'Inter', sans-serif; flex-shrink: 0;
+}
+.export-btn:hover { opacity: 0.85; }
+
+.offline-banner {
+  display: none; background: var(--bad-bg);
+  border: 1px solid var(--bad); border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; color: var(--bad); margin-bottom: 16px;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+.page-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+/* CALENDAR */
+.cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.cal-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+.cal-nav { display: flex; gap: 6px; }
+.icon-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; transition: border-color 0.12s, color 0.12s; font-family: 'Inter', sans-serif;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cal-day-headers { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; }
+.cal-day-name { text-align: center; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-2); text-transform: uppercase; padding: 4px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-cell {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; min-height: 70px; padding: 8px 10px;
+  cursor: pointer; position: relative; transition: border-color 0.13s;
+  display: flex; flex-direction: column;
+}
+.cal-cell:hover { border-color: var(--accent); }
+.cal-cell.selected { border-color: var(--accent); background: var(--accent-bg); }
+.cal-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+.day-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; line-height: 1; }
+.cal-cell.today .day-num {
+  background: var(--accent); color: white; border-radius: 50%;
+  width: 24px; height: 24px; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 12px;
+}
+.day-status { margin-top: auto; display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-2); line-height: 1; }
+.day-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.day-dot.reviewed { background: var(--dot-reviewed); }
+.day-dot.raw { background: var(--dot-raw); }
+
+/* ENTRY PANEL */
+.entry-panel { margin-top: 20px; background: var(--surface); border: 1.5px solid var(--accent); border-radius: 14px; overflow: hidden; }
+.entry-panel-hdr { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.entry-date-label { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; }
+.close-btn { background: none; border: none; color: var(--text-2); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
+.close-btn:hover { background: var(--bg); color: var(--text); }
+.entry-cols { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 680px) { .entry-cols { grid-template-columns: 1fr; } }
+.entry-col { padding: 18px 20px; }
+.entry-col + .entry-col { border-left: 1px solid var(--border); }
+@media (max-width: 680px) { .entry-col + .entry-col { border-left: none; border-top: 1px solid var(--border); } }
+.col-label { font-weight: 600; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-2); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+.col-hint { font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 0.75; }
+.raw-textarea { width: 100%; min-height: 150px; border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.6; color: var(--text); background: var(--bg); resize: vertical; outline: none; transition: border-color 0.13s; }
+.raw-textarea:focus { border-color: var(--accent); }
+.raw-textarea::placeholder { color: var(--text-2); }
+.entry-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.save-btn { padding: 7px 18px; background: var(--accent); color: white; border: none; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.13s; }
+.save-btn:hover { opacity: 0.85; }
+.save-btn:disabled { opacity: 0.5; cursor: default; }
+.save-status { font-size: 12px; color: var(--good); }
+
+.pro-points-list { display: flex; flex-direction: column; gap: 10px; }
+.pro-point { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.point-tags { display: flex; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }
+.tag { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; }
+.tag.sde3 { color: var(--sde3); background: var(--sde3-bg); }
+.tag.sde2 { color: var(--sde2); background: var(--sde2-bg); }
+.tag.section { color: var(--text-2); background: var(--border); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 10px; }
+.point-text { font-size: 13px; line-height: 1.55; }
+.empty-state { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+
+/* import panel (web mode only) */
+.import-panel { margin-top: 12px; padding: 12px; background: var(--bg); border-radius: 8px; border: 1px dashed var(--border); }
+.import-panel.hidden { display: none; }
+.import-label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.import-textarea { width: 100%; min-height: 80px; border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.5; color: var(--text); background: var(--surface); resize: vertical; outline: none; }
+.import-textarea:focus { border-color: var(--accent); }
+.import-btn { margin-top: 8px; padding: 6px 14px; background: var(--accent); color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+
+/* PAGE 2 */
+.ref-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.ref-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+.view-toggle { display: flex; background: var(--bg); border-radius: 8px; padding: 3px; gap: 2px; }
+.toggle-btn { padding: 5px 14px; border-radius: 6px; border: none; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.13s; }
+.toggle-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.date-row { margin-bottom: 18px; }
+.date-select { padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; min-width: 220px; }
+.date-select:focus { border-color: var(--accent); }
+.ref-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 680px) { .ref-cards { grid-template-columns: 1fr; } }
+.ref-card { background: var(--surface); border-radius: 11px; border: 1px solid var(--border); padding: 15px; }
+.ref-card-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ref-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.ref-dot.good { background: var(--good); }
+.ref-dot.bad { background: var(--bad); }
+.ref-dot.better { background: var(--better); }
+.ref-card-label { font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.ref-bullets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ref-bullet { font-size: 13px; line-height: 1.55; padding-left: 14px; position: relative; }
+.ref-bullet::before { content: '•'; position: absolute; left: 0; color: var(--text-2); }
+.actions-box { background: var(--surface); border-radius: 11px; border: 1px solid var(--border); padding: 16px 20px; }
+.actions-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+.action-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.action-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.55; }
+.action-num { flex-shrink: 0; width: 20px; height: 20px; background: var(--accent-bg); color: var(--accent); border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.summary-block { margin-bottom: 24px; }
+.summary-block-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; color: var(--text-2); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.summary-entries { display: flex; flex-direction: column; gap: 10px; }
+.summary-entry { background: var(--surface); border-radius: 10px; border: 1px solid var(--border); padding: 12px 16px; }
+.summary-entry-date { font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* PAGE 3 */
+.sa-header { margin-bottom: 22px; }
+.sa-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; margin-bottom: 4px; }
+.sa-sub { font-size: 13px; color: var(--text-2); }
+.sa-section { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+.sa-section-hdr { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; cursor: pointer; user-select: none; transition: background 0.1s; }
+.sa-section-hdr:hover { background: var(--bg); }
+.sa-section-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; }
+.sa-section-controls { display: flex; align-items: center; gap: 10px; }
+.sa-count { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.copy-btn { padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 11px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.1s; }
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.chevron { color: var(--text-2); font-size: 11px; transition: transform 0.18s; }
+.sa-section.open .chevron { transform: rotate(180deg); }
+.sa-body { display: none; padding: 0 20px 16px; border-top: 1px solid var(--border); }
+.sa-section.open .sa-body { display: block; }
+.sa-bullets { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; }
+.sa-bullet { display: flex; gap: 10px; align-items: flex-start; }
+.sa-bullet .tag { flex-shrink: 0; margin-top: 1px; }
+.sa-bullet-text { font-size: 13px; line-height: 1.6; flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+
+<nav class="app-nav">
+  <div class="nav-inner">
+    <div class="app-brand">Growth Journal</div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="log">Work Log</button>
+      <button class="tab-btn" data-tab="reflection">Reflection</button>
+      <button class="tab-btn" data-tab="assessment">Self-Assessment</button>
+    </div>
+  </div>
+</nav>
+
+<!-- PAGE 1: WORK LOG -->
+<div id="page-log" class="page active">
+  <div class="page-wrap">
+    <div class="offline-banner" id="offline-banner">Unable to reach your journal. Check your connection.</div>
+
+    <!-- shown only in web / localStorage mode -->
+    <div class="web-mode-banner hidden" id="web-banner">
+      <span>Running in offline mode — data saved to this browser. Copy entries below to share with Claude for review.</span>
+      <button class="export-btn" id="export-btn">Export for Claude</button>
+    </div>
+
+    <div class="cal-header">
+      <div class="cal-title" id="cal-month-label">December 2026</div>
+      <div class="cal-nav">
+        <button class="icon-btn" id="prev-month">←</button>
+        <button class="icon-btn" id="next-month">→</button>
+      </div>
+    </div>
+    <div class="cal-day-headers">
+      <div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div>
+      <div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div>
+      <div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div>
+      <div class="cal-day-name">Sun</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+
+    <div class="entry-panel" id="entry-panel" style="display:none">
+      <div class="entry-panel-hdr">
+        <div class="entry-date-label" id="entry-date-label"></div>
+        <button class="close-btn" id="close-entry">✕</button>
+      </div>
+      <div class="entry-cols">
+        <div class="entry-col">
+          <div class="col-label">Your Notes</div>
+          <textarea class="raw-textarea" id="raw-textarea" placeholder="What did you work on today? Tasks, bugs, blockers, fixes, any BE or client interactions..."></textarea>
+          <div class="entry-actions">
+            <button class="save-btn" id="save-btn">Save Entry</button>
+            <span class="save-status" id="save-status"></span>
+          </div>
+        </div>
+        <div class="entry-col">
+          <div class="col-label">
+            Professional Points
+            <span class="col-hint" id="pro-col-hint">Claude fills after review</span>
+          </div>
+          <div id="pro-points-content">
+            <div class="empty-state">Save your notes, then ask Claude to review — professional bullet points will appear here.</div>
+          </div>
+          <!-- import panel: visible in web mode after review -->
+          <div class="import-panel hidden" id="import-panel">
+            <div class="import-label">Paste the JSON Claude gives you after a review:</div>
+            <textarea class="import-textarea" id="import-textarea" placeholder='{"professional_points":[...],"reflection":{...},"action_items":[...],"self_assessment":{...}}'></textarea>
+            <button class="import-btn" id="import-btn">Import Review</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: REFLECTION -->
+<div id="page-reflection" class="page">
+  <div class="page-wrap">
+    <div class="ref-header">
+      <div class="ref-title">Reflection</div>
+      <div class="view-toggle">
+        <button class="toggle-btn active" data-view="daily">Daily</button>
+        <button class="toggle-btn" data-view="summary">Summary</button>
+      </div>
+    </div>
+    <div id="ref-daily">
+      <div class="date-row">
+        <select class="date-select" id="ref-date-select"><option value="">Select a reviewed date…</option></select>
+      </div>
+      <div class="ref-cards">
+        <div class="ref-card">
+          <div class="ref-card-hdr"><div class="ref-dot good"></div><div class="ref-card-label">What I Did Well</div></div>
+          <ul class="ref-bullets" id="daily-good"><li class="ref-bullet"><span class="empty-state">Select a reviewed date.</span></li></ul>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-hdr"><div class="ref-dot bad"></div><div class="ref-card-label">What Could Be Better</div></div>
+          <ul class="ref-bullets" id="daily-bad"><li class="ref-bullet"><span class="empty-state">Select a reviewed date.</span></li></ul>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-hdr"><div class="ref-dot better"></div><div class="ref-card-label">What I'd Do Differently</div></div>
+          <ul class="ref-bullets" id="daily-better"><li class="ref-bullet"><span class="empty-state">Select a reviewed date.</span></li></ul>
+        </div>
+      </div>
+      <div class="actions-box">
+        <div class="actions-title">Action Items</div>
+        <ul class="action-list" id="daily-actions"><li class="action-item"><span class="empty-state">Select a reviewed date.</span></li></ul>
+      </div>
+    </div>
+    <div id="ref-summary" style="display:none">
+      <div class="empty-state" style="text-align:center;padding:40px 0;">No reviewed entries yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: SELF-ASSESSMENT -->
+<div id="page-assessment" class="page">
+  <div class="page-wrap">
+    <div class="sa-header">
+      <div class="sa-title">Self-Assessment Builder</div>
+      <div class="sa-sub">Cumulative bullet points mapped to Deloitte's SWE Expectations Framework — RT-ready for May 2027.</div>
+    </div>
+    <div class="sa-section open" data-sec="delivery">
+      <div class="sa-section-hdr">
+        <div class="sa-section-name">Delivery &amp; Processes</div>
+        <div class="sa-section-controls"><span class="sa-count" id="cnt-delivery">0 points</span><button class="copy-btn" data-copy="delivery">Copy</button><span class="chevron">▼</span></div>
+      </div>
+      <div class="sa-body"><div class="sa-bullets" id="blt-delivery"><div class="empty-state">Points from reviewed entries will appear here.</div></div></div>
+    </div>
+    <div class="sa-section" data-sec="business">
+      <div class="sa-section-hdr">
+        <div class="sa-section-name">Business Context &amp; Communication</div>
+        <div class="sa-section-controls"><span class="sa-count" id="cnt-business">0 points</span><button class="copy-btn" data-copy="business">Copy</button><span class="chevron">▼</span></div>
+      </div>
+      <div class="sa-body"><div class="sa-bullets" id="blt-business"><div class="empty-state">Points from reviewed entries will appear here.</div></div></div>
+    </div>
+    <div class="sa-section" data-sec="role_expertise">
+      <div class="sa-section-hdr">
+        <div class="sa-section-name">Role Expertise</div>
+        <div class="sa-section-controls"><span class="sa-count" id="cnt-role_expertise">0 points</span><button class="copy-btn" data-copy="role_expertise">Copy</button><span class="chevron">▼</span></div>
+      </div>
+      <div class="sa-body"><div class="sa-bullets" id="blt-role_expertise"><div class="empty-state">Points from reviewed entries will appear here.</div></div></div>
+    </div>
+    <div class="sa-section" data-sec="leadership">
+      <div class="sa-section-hdr">
+        <div class="sa-section-name">Leadership &amp; Org Contribution</div>
+        <div class="sa-section-controls"><span class="sa-count" id="cnt-leadership">0 points</span><button class="copy-btn" data-copy="leadership">Copy</button><span class="chevron">▼</span></div>
+      </div>
+      <div class="sa-body"><div class="sa-bullets" id="blt-leadership"><div class="empty-state">Points from reviewed entries will appear here.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_FULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const LS_KEY = 'gj_entries_v1';
+
+function toDateStr(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function formatLong(s) {
+  const [y,m,d] = s.split('-').map(Number);
+  return DAYS_FULL[(new Date(y,m-1,d).getDay()+6)%7]+', '+d+' '+MONTHS[m-1]+' '+y;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const TODAY = new Date();
+const TODAY_STR = toDateStr(TODAY);
+
+let db = null;
+let webMode = false; // true = localStorage fallback
+let entries = {};
+let yr = TODAY.getFullYear(), mo = TODAY.getMonth();
+let selDate = null, refView = 'daily', firstLoad = true;
+
+// ---- INIT ----
+async function init() {
+  const tmr = setTimeout(() => {
+    if (!webMode && !db) activateWebMode();
+  }, 6000);
+
+  try {
+    if (typeof claude !== 'undefined') {
+      db = await claude.use('db');
+    }
+  } catch(e) { db = null; }
+
+  if (!db) {
+    clearTimeout(tmr);
+    activateWebMode();
+    return;
+  }
+
+  clearTimeout(tmr);
+  db.collection('entries').onSnapshot(snap => {
+    entries = {};
+    snap.docs.forEach(doc => { if (doc.exists) entries[doc.id] = doc.data(); });
+    afterLoad();
+  }, () => activateWebMode());
+}
+
+function activateWebMode() {
+  webMode = true;
+  document.getElementById('web-banner').classList.remove('hidden');
+  document.getElementById('import-panel').classList.remove('hidden');
+  // Load from localStorage
+  try { entries = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) { entries = {}; }
+  afterLoad();
+}
+
+function afterLoad() {
+  renderCal();
+  syncRefSelect();
+  renderSA();
+  if (firstLoad) { firstLoad = false; selectDate(TODAY_STR); }
+}
+
+function saveToLS() {
+  if (!webMode) return;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(entries)); } catch(e) {}
+}
+
+// ---- CALENDAR ----
+function renderCal() {
+  document.getElementById('cal-month-label').textContent = MONTHS[mo]+' '+yr;
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  const first = new Date(yr,mo,1), last = new Date(yr,mo+1,0).getDate();
+  const startDow = (first.getDay()+6)%7;
+  for (let i=0;i<startDow;i++) { const e=document.createElement('div'); e.className='cal-cell empty'; grid.appendChild(e); }
+  for (let d=1;d<=last;d++) {
+    const ds = yr+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const entry=entries[ds], isToday=ds===TODAY_STR, isSel=ds===selDate;
+    const hasRaw=!!(entry&&entry.raw_text);
+    const isReviewed=!!(entry&&Array.isArray(entry.professional_points)&&entry.professional_points.length>0);
+    const cell=document.createElement('div');
+    cell.className=['cal-cell',isToday?'today':'',isSel?'selected':'',hasRaw?'has-entry':'',isReviewed?'reviewed':''].filter(Boolean).join(' ');
+    const num=document.createElement('div'); num.className='day-num'; num.textContent=d; cell.appendChild(num);
+    if (hasRaw) {
+      const st=document.createElement('div'); st.className='day-status';
+      const dot=document.createElement('span'); dot.className='day-dot '+(isReviewed?'reviewed':'raw');
+      const lbl=document.createElement('span'); lbl.textContent=isReviewed?'Reviewed':'Draft';
+      st.appendChild(dot); st.appendChild(lbl); cell.appendChild(st);
+    }
+    cell.addEventListener('click',()=>selectDate(ds)); grid.appendChild(cell);
+  }
+}
+
+function selectDate(ds) {
+  selDate=ds; renderCal(); renderPanel(ds);
+  const ep=document.getElementById('entry-panel'); ep.style.display='block';
+  ep.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ---- ENTRY PANEL ----
+function renderPanel(ds) {
+  document.getElementById('entry-date-label').textContent = formatLong(ds);
+  const entry=entries[ds]||{};
+  document.getElementById('raw-textarea').value = entry.raw_text||'';
+  document.getElementById('save-status').textContent = '';
+  const wrap=document.getElementById('pro-points-content');
+  const pts=entry.professional_points;
+  if (pts&&pts.length>0) {
+    const list=document.createElement('div'); list.className='pro-points-list';
+    pts.forEach(p=>{
+      const item=document.createElement('div'); item.className='pro-point';
+      item.innerHTML='<div class="point-tags"><span class="tag section">'+esc(p.section)+'</span><span class="tag '+(p.level==='SDE3'?'sde3':'sde2')+'">'+esc(p.level)+'</span></div><div class="point-text">'+esc(p.text)+'</div>';
+      list.appendChild(item);
+    });
+    wrap.innerHTML=''; wrap.appendChild(list);
+  } else if (entry.raw_text) {
+    wrap.innerHTML='<div class="empty-state">'+(webMode?'Entry saved. Click "Export for Claude", share in chat, then import the review JSON here.':'Entry saved. Tell Claude "review my journal" to populate this.')+'</div>';
+  } else {
+    wrap.innerHTML='<div class="empty-state">Save your notes first, then get a review to populate this section.</div>';
+  }
+}
+
+async function saveEntry() {
+  if (!selDate) return;
+  const btn=document.getElementById('save-btn'), st=document.getElementById('save-status');
+  const txt=document.getElementById('raw-textarea').value.trim();
+  if (!txt) { st.textContent='Nothing to save.'; st.style.color='var(--text-2)'; return; }
+  btn.disabled=true; st.textContent='Saving…'; st.style.color='var(--text-2)';
+  try {
+    if (webMode) {
+      entries[selDate] = { ...(entries[selDate]||{}), date:selDate, raw_text:txt };
+      saveToLS(); renderCal(); renderPanel(selDate);
+      st.textContent='Saved ✓'; st.style.color='var(--good)';
+    } else {
+      const ex=entries[selDate]||{};
+      await db.collection('entries').doc(selDate).set({...ex, date:selDate, raw_text:txt});
+      st.textContent='Saved ✓'; st.style.color='var(--good)';
+    }
+  } catch(e) { st.textContent='Save failed.'; st.style.color='var(--bad)'; }
+  finally { btn.disabled=false; }
+}
+
+// ---- WEB MODE: EXPORT / IMPORT ----
+function exportForClaude() {
+  const unreviewed = Object.keys(entries)
+    .filter(d=>entries[d]&&entries[d].raw_text&&(!entries[d].professional_points||!entries[d].professional_points.length))
+    .sort();
+  const all = Object.keys(entries).filter(d=>entries[d]&&entries[d].raw_text).sort();
+  const target = unreviewed.length ? unreviewed : all;
+  if (!target.length) { alert('No entries to export.'); return; }
+  let text = '=== GROWTH JOURNAL — REVIEW REQUEST ===\n\n';
+  target.forEach(d => {
+    text += 'DATE: '+formatLong(d)+'\n';
+    text += '---\n'+entries[d].raw_text+'\n\n';
+  });
+  text += '=== END ===\n\nPlease review these journal entries. For each date, provide:\n1. Professional bullet points (section + SDE2/SDE3 level)\n2. Reflection: good / bad / could do better\n3. Action items\n4. Self-assessment bullets (delivery / business / role_expertise / leadership)\n\nReturn as JSON per date so I can import it.';
+  navigator.clipboard.writeText(text).catch(()=>{});
+  document.getElementById('export-btn').textContent='Copied!';
+  setTimeout(()=>{ document.getElementById('export-btn').textContent='Export for Claude'; },2000);
+}
+
+function importReview() {
+  const raw=document.getElementById('import-textarea').value.trim();
+  if (!raw) return;
+  try {
+    const data=JSON.parse(raw);
+    // support two formats: { "2026-12-08": {...} } or direct entry object
+    let parsed={};
+    if (data.professional_points||data.reflection||data.action_items) {
+      // single entry — apply to selected date
+      if (selDate) parsed[selDate]=data;
+    } else {
+      parsed=data; // date-keyed object
+    }
+    Object.keys(parsed).forEach(d=>{
+      entries[d]={...(entries[d]||{}), date:d};
+      const p=parsed[d];
+      if (p.professional_points) entries[d].professional_points=p.professional_points;
+      if (p.reflection) entries[d].reflection=p.reflection;
+      if (p.action_items) entries[d].action_items=p.action_items;
+      if (p.self_assessment) entries[d].self_assessment=p.self_assessment;
+    });
+    saveToLS(); renderCal(); if(selDate) renderPanel(selDate);
+    syncRefSelect(); renderSA();
+    document.getElementById('import-textarea').value='';
+    alert('Review imported successfully.');
+  } catch(e) { alert('Invalid JSON. Copy the exact JSON Claude provides.'); }
+}
+
+// ---- REFLECTION ----
+function syncRefSelect() {
+  const sel=document.getElementById('ref-date-select'), cur=sel.value;
+  sel.innerHTML='<option value="">Select a reviewed date…</option>';
+  Object.keys(entries)
+    .filter(d=>entries[d]&&Array.isArray(entries[d].professional_points)&&entries[d].professional_points.length>0)
+    .sort().reverse()
+    .forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=formatLong(d); sel.appendChild(o); });
+  if (cur) sel.value=cur;
+}
+function renderDaily() {
+  const ds=document.getElementById('ref-date-select').value, entry=ds?entries[ds]:null, ref=entry?(entry.reflection||{}):{};
+  renderBullets('daily-good',ref.good);
+  renderBullets('daily-bad',ref.bad);
+  renderBullets('daily-better',ref.better);
+  const actEl=document.getElementById('daily-actions'), acts=entry?entry.action_items:null;
+  if (acts&&acts.length) {
+    actEl.innerHTML=acts.map((a,i)=>'<li class="action-item"><span class="action-num">'+(i+1)+'</span><span>'+esc(a)+'</span></li>').join('');
+  } else {
+    actEl.innerHTML='<li class="action-item"><span class="empty-state">'+(ds?'No action items yet.':'Select a reviewed date.')+'</span></li>';
+  }
+}
+function renderBullets(id,items) {
+  const el=document.getElementById(id), ds=document.getElementById('ref-date-select').value;
+  if (items&&items.length) { el.innerHTML=items.map(t=>'<li class="ref-bullet">'+esc(t)+'</li>').join(''); }
+  else { el.innerHTML='<li class="ref-bullet"><span class="empty-state">'+(ds?'No data yet.':'Select a reviewed date.')+'</span></li>'; }
+}
+function renderSummary() {
+  const wrap=document.getElementById('ref-summary');
+  const reviewed=Object.keys(entries).filter(d=>entries[d]&&entries[d].reflection).sort();
+  if (!reviewed.length) { wrap.innerHTML='<div class="empty-state" style="text-align:center;padding:40px 0;">No reviewed entries yet.</div>'; return; }
+  const ag={good:[],bad:[],better:[],actions:[]};
+  reviewed.forEach(d=>{ const r=entries[d].reflection||{}; if(r.good) ag.good.push({d,items:r.good}); if(r.bad) ag.bad.push({d,items:r.bad}); if(r.better) ag.better.push({d,items:r.better}); if(entries[d].action_items) ag.actions.push({d,items:entries[d].action_items}); });
+  function block(title,dotCls,groups) {
+    if(!groups.length) return '';
+    return '<div class="summary-block"><div class="summary-block-title"><span class="ref-dot '+dotCls+'" style="display:inline-block;vertical-align:middle;margin-right:8px;"></span>'+title+'</div><div class="summary-entries">'+groups.map(g=>'<div class="summary-entry"><div class="summary-entry-date">'+esc(formatLong(g.d))+'</div><ul class="ref-bullets">'+g.items.map(t=>'<li class="ref-bullet">'+esc(t)+'</li>').join('')+'</ul></div>').join('')+'</div></div>';
+  }
+  wrap.innerHTML=block('What I Did Well','good',ag.good)+block('What Could Be Better','bad',ag.bad)+block("What I'd Do Differently",'better',ag.better)+block('Action Items','better',ag.actions);
+}
+
+// ---- SELF-ASSESSMENT ----
+function renderSA() {
+  const secs=['delivery','business','role_expertise','leadership'], all={delivery:[],business:[],role_expertise:[],leadership:[]};
+  Object.values(entries).forEach(e=>{ if(!e.self_assessment) return; secs.forEach(s=>{ if(Array.isArray(e.self_assessment[s])) all[s].push(...e.self_assessment[s]); }); });
+  secs.forEach(s=>{
+    const pts=all[s]; document.getElementById('cnt-'+s).textContent=pts.length+' point'+(pts.length!==1?'s':'');
+    const wrap=document.getElementById('blt-'+s);
+    if (!pts.length) { wrap.innerHTML='<div class="empty-state">Points from reviewed entries will appear here.</div>'; return; }
+    wrap.innerHTML=''; pts.forEach(p=>{ const row=document.createElement('div'); row.className='sa-bullet'; row.innerHTML='<span class="tag '+(p.level==='SDE3'?'sde3':'sde2')+'">'+esc(p.level)+'</span><span class="sa-bullet-text">'+esc(p.text)+'</span>'; wrap.appendChild(row); });
+  });
+}
+
+// ---- EVENTS ----
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const tab=btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+tab));
+    if(tab==='reflection'){syncRefSelect();if(refView==='daily')renderDaily();else renderSummary();}
+    if(tab==='assessment')renderSA();
+  });
+});
+document.getElementById('prev-month').addEventListener('click',()=>{mo--;if(mo<0){mo=11;yr--;}renderCal();});
+document.getElementById('next-month').addEventListener('click',()=>{mo++;if(mo>11){mo=0;yr++;}renderCal();});
+document.getElementById('close-entry').addEventListener('click',()=>{selDate=null;document.getElementById('entry-panel').style.display='none';renderCal();});
+document.getElementById('save-btn').addEventListener('click',saveEntry);
+document.getElementById('export-btn').addEventListener('click',exportForClaude);
+document.getElementById('import-btn').addEventListener('click',importReview);
+document.querySelectorAll('.toggle-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    refView=btn.dataset.view;
+    document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    document.getElementById('ref-daily').style.display=refView==='daily'?'block':'none';
+    document.getElementById('ref-summary').style.display=refView==='summary'?'block':'none';
+    if(refView==='summary')renderSummary();
+  });
+});
+document.getElementById('ref-date-select').addEventListener('change',renderDaily);
+document.querySelectorAll('.sa-section-hdr').forEach(hdr=>{
+  hdr.addEventListener('click',e=>{if(e.target.classList.contains('copy-btn'))return;hdr.closest('.sa-section').classList.toggle('open');});
+});
+document.querySelectorAll('.copy-btn').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const sec=btn.dataset.copy, rows=document.getElementById('blt-'+sec).querySelectorAll('.sa-bullet');
+    if(!rows.length)return;
+    const txt=Array.from(rows).map(r=>'['+r.querySelector('.tag').textContent+'] '+r.querySelector('.sa-bullet-text').textContent).join('\n');
+    navigator.clipboard.writeText(txt).catch(()=>{});
+    btn.textContent='Copied!'; setTimeout(()=>{btn.textContent='Copy';},1500);
+  });
+});
+
+renderCal();
+init();
+</script>
+</body>
+</html>
